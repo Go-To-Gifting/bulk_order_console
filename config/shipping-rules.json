@@ -37,6 +37,8 @@
       "Ground"
     ],
     "_ratesNote": "Customers are charged the live carrier rate for each address. preferredRates picks the service by title match, in order; if none match, the cheapest available rate is used.",
+    "adultSignatureFee": 6.99,
+    "_adultSignatureNote": "Added to each recipient's live-rate shipping charge when orderDefaults.requireAdultSignature is on, to match the storefront's 'Adult Signature (required for all orders)' fee (VR-010). Not added when staff enter a flat shipping amount — that amount is taken as all-in. 0 turns it off.",
     "discountCodes": {
       "enabled": true,
       "combine": "best",

@@ -89,6 +89,13 @@ const CALC = `
     }
   }`;
 
+/** Per-recipient adult signature fee in dollars (0 when off). */
+export function signatureFee() {
+  if (!rules.orderDefaults.requireAdultSignature) return 0;
+  const f = Number(rules.pricing.adultSignatureFee || 0);
+  return f > 0 ? f : 0;
+}
+
 function pickRate(rates) {
   if (!rates || !rates.length) return null;
   for (const want of rules.pricing.preferredRates || []) {
@@ -118,6 +125,7 @@ export async function quoteRecipient(r, { discountPct = 0, flatShipping = null, 
   }
 
   let shippingTitle = rules.pricing.shippingTitle;
+  let signatureCents = 0;
 
   if (flatShipping != null) {
     input.shippingLine = { title: shippingTitle, priceWithCurrency: { amount: Number(flatShipping).toFixed(2), currencyCode } };
@@ -128,8 +136,17 @@ export async function quoteRecipient(r, { discountPct = 0, flatShipping = null, 
     if (!rate) return { error: 'No shipping service is available to this address.' };
     shippingTitle = rate.title;
     // Price again with the rate applied, so tax on shipping (where a state
-    // charges it) is included exactly as checkout would.
-    input.shippingLine = { shippingRateHandle: rate.handle };
+    // charges it) is included exactly as checkout would. The adult signature
+    // fee rides on the shipping line; the service name stays the carrier's so
+    // ShipStation still maps the recipient order to the right service.
+    const fee = signatureFee();
+    if (fee > 0) {
+      const amount = (Math.round(parseFloat(rate.price.amount) * 100) + Math.round(fee * 100)) / 100;
+      input.shippingLine = { title: shippingTitle, priceWithCurrency: { amount: amount.toFixed(2), currencyCode } };
+      signatureCents = Math.round(fee * 100);
+    } else {
+      input.shippingLine = { shippingRateHandle: rate.handle };
+    }
   }
 
   const out = (await gql(CALC, { input }, { safeToRetry: true })).draftOrderCalculate;
@@ -146,7 +163,7 @@ export async function quoteRecipient(r, { discountPct = 0, flatShipping = null, 
   return {
     shippingTitle,
     discountPct,
-    cents: { gross, discount, merchandise, shipping, tax, total },
+    cents: { gross, discount, merchandise, shipping, tax, total, adultFee: signatureCents },
     display: {
       gross: fromCents(gross), discount: fromCents(discount), merchandise: fromCents(merchandise),
       shipping: fromCents(shipping), tax: fromCents(tax), total: fromCents(total)
@@ -231,7 +248,7 @@ function quoteBasis(r, q) {
     r.firstName, r.lastName, r.address1, r.address2 || '', r.city, r.state, r.zip,
     [...r.lines].map((l) => `${l.sku}x${Number(l.qty)}`).sort(),
     q.discountPct, q.shippingTitle, q.discountCode || '',
-    q.cents.gross, q.cents.discount, q.cents.merchandise, q.cents.shipping, q.cents.tax, q.cents.total,
+    q.cents.gross, q.cents.discount, q.cents.merchandise, q.cents.shipping, q.cents.tax, q.cents.total, q.cents.adultFee || 0,
     q.signedAt
   ].map((v) => (typeof v === 'string' ? v.toLowerCase().trim() : v)));
 }

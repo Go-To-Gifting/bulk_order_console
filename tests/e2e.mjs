@@ -387,7 +387,8 @@ ok(list.data.batches.length === 3 && list.data.batches.some(x => x.id === 'B2026
 // ======================================================================
 console.log('\nStaff quote with live rates (shipping left blank)');
 const live = await call('quote-batch', { body: { recipients: [recips[0]], pricing: { discountPct: 0, shippingPerRecipient: '' } } });
-ok(live.data.quotes.Ava.shippingTitle === 'UPS® Ground' && live.data.quotes.Ava.cents.shipping === 1900, 'blank shipping = live UPS Ground rate for that address');
+ok(live.data.quotes.Ava.shippingTitle === 'UPS® Ground' && live.data.quotes.Ava.cents.shipping === 1900 + 699, 'blank shipping = live UPS Ground rate + $6.99 adult signature');
+ok(live.data.quotes.Ava.cents.adultFee === 699, 'adult signature fee broken out on the quote');
 
 console.log('\nPublic: catalog');
 const pub = async (name, { method = 'POST', body, qs = '', headers = {} } = {}) => {
@@ -413,7 +414,7 @@ const small = [{ ...person(1), deliveryDate: '2099-12-18' }, person(2, 'TX', '73
 let pq = await pub('order-quote', { body: { recipients: small, batchSize: 2 } });
 ok(pq.status === 200 && pq.data.discountPct === 0, 'under 20 recipients: no discount');
 ok(pq.data.quotes.k1.shippingTitle === 'UPS® Ground' && pq.data.quotes.k1.sig, 'live Ground rate, quote signed');
-ok(pq.data.quotes.k1.cents.shipping === 1900, 'rate taken from Shopify, applied in a second pricing pass');
+ok(pq.data.quotes.k1.cents.shipping === 1900 + 699 && pq.data.quotes.k1.cents.adultFee === 699, 'rate taken from Shopify plus $6.99 adult signature, applied in a second pricing pass');
 const po = await pub('order-quote', { body: { recipients: [{ ...person(3), address1: 'PO Box 12' }], batchSize: 2 } });
 ok(/PO box/.test(po.data.quotes.k3.error), 'server re-runs the rules: PO box rejected even if the page is bypassed');
 const fake = await pub('order-quote', { body: { recipients: [{ ...person(4), lines: [{ sku: 'SECRET-ITEM', qty: 1 }] }], batchSize: 2 } });

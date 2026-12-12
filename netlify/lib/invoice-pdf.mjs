@@ -175,7 +175,9 @@ export async function renderInvoicePdf(batch) {
       : `Volume discount${batch.pricing.discountPct ? ` (${batch.pricing.discountPct}%)` : ''}`;
     tl(name, -t.discount);
   }
-  tl(`Shipping: ${batch.shippingTitle || 'Shipping'}, ${n} destination${n === 1 ? '' : 's'}`, t.shipping || 0);
+  const sig = t.adultFee || 0;
+  tl(`Shipping: ${batch.shippingTitle || 'Shipping'}, ${n} destination${n === 1 ? '' : 's'}`, (t.shipping || 0) - sig);
+  if (sig) tl(`Adult signature (21+), ${n} × ${usd(Math.round(sig / n))}`, sig);
   const taxes = taxLinesFor(batch.recipients);
   if (taxes.length) for (const x of taxes) tl(`${x.title}${x.rate ? ` (${+(x.rate * 100).toFixed(3)}%)` : ''}`, x.cents);
   else tl('Tax', t.tax || 0);
