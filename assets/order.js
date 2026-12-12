@@ -931,11 +931,11 @@ const codeLabel = () => {
 
 function renderPrice() {
   const { recipients, quotes, discountPct } = priced;
-  const t = { merchandise: 0, discount: 0, shipping: 0, tax: 0, total: 0 };
+  const t = { merchandise: 0, discount: 0, shipping: 0, adultFee: 0, tax: 0, total: 0 };
   const fmtDate = (d) => d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'As soon as possible';
   $('priceRows').innerHTML = recipients.map((r) => {
     const q = quotes[r.key];
-    for (const k of Object.keys(t)) t[k] += q.cents[k];
+    for (const k of Object.keys(t)) t[k] += q.cents[k] || 0;
     const gifts = r.lines.map((l) => `${l.qty > 1 ? l.qty + '× ' : ''}${esc((catalog.get(l.sku) || {}).title || l.sku)}`).join('<br>');
     const addr = [r.address1, r.address2].filter(Boolean).map(esc).join(', ') + `<br>${esc(r.city)}, ${esc(r.state)} ${esc(r.zip)}`;
     const contact = [r.phone, r.email].filter(Boolean).map(esc).join('<br>');
@@ -945,7 +945,7 @@ function renderPrice() {
       <td>${gifts}</td>
       <td class="msg">${r.giftMessage ? `“${esc(r.giftMessage)}”` : '<span class="muted">No message</span>'}</td>
       <td>${esc(fmtDate(r.deliveryDate))}</td>
-      <td>${esc(q.shippingTitle)}<br><small class="mono">${usd(q.cents.shipping)}</small></td>
+      <td>${esc(q.shippingTitle)}<br><small class="mono">${usd(q.cents.shipping)}</small>${q.cents.adultFee ? `<br><small class="muted">incl. ${usd(q.cents.adultFee)} adult signature</small>` : ''}</td>
       <td class="num">${usd(q.cents.tax)}</td><td class="num"><b>${usd(q.cents.total)}</b></td></tr>`;
   }).join('');
 
@@ -953,7 +953,7 @@ function renderPrice() {
     `<div><b>${recipients.length}</b><span>recipients</span></div>` +
     `<div><b>${usd(t.merchandise)}</b><span>gifts${discountPct ? ` after ${discountPct}% off` : ''}</span></div>` +
     (t.discount ? `<div><b>−${usd(t.discount)}</b><span>${esc(codeLabel())}</span></div>` : '') +
-    `<div><b>${usd(t.shipping)}</b><span>shipping</span></div>` +
+    `<div><b>${usd(t.shipping)}</b><span>shipping${t.adultFee ? ` incl. ${usd(t.adultFee)} adult signature` : ''}</span></div>` +
     `<div><b>${usd(t.tax)}</b><span>tax</span></div>` +
     `<div><b>${usd(t.total)}</b><span>total</span></div>`;
   priced.total = t.total;

@@ -26,11 +26,12 @@ export function tokenMatches(batch, token) {
 
 /* Turn priced recipients into a stored batch record (not yet saved). */
 export function buildBatch({ id, test = false, source = 'staff', buyer = {}, pricing = {}, recipients }) {
-  const totals = { gross: 0, discount: 0, merchandise: 0, shipping: 0, tax: 0, total: 0, units: 0 };
+  const totals = { gross: 0, discount: 0, merchandise: 0, shipping: 0, adultFee: 0, tax: 0, total: 0, units: 0 };
   const service = recipients.find((r) => r.quote && r.quote.shippingTitle);
   const stored = recipients.map((r) => {
     const q = r.quote.cents;
     for (const k of ['gross', 'discount', 'merchandise', 'shipping', 'tax', 'total']) totals[k] += q[k];
+    totals.adultFee += q.adultFee || 0;
     totals.units += r.lines.reduce((n, l) => n + Number(l.qty), 0);
     return {
       key: recipientKey(id, r),
@@ -193,7 +194,7 @@ export async function createBatchWithInvoice(batch) {
       requiresShipping: true
     })),
     shippingLines: [{
-      title: `${batch.shippingTitle || 'Shipping'} — ${n} destination${n === 1 ? '' : 's'}`,
+      title: `${batch.shippingTitle || 'Shipping'}${t.adultFee ? ' + adult signature' : ''} — ${n} destination${n === 1 ? '' : 's'}`,
       priceSet: bag(t.shipping)
     }],
     taxLines: taxes.map((x) => ({ title: x.title, rate: x.rate, priceSet: bag(x.cents) })),
