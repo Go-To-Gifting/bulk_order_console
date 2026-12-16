@@ -105,7 +105,7 @@ const clean  = s => (s == null ? '' : String(s)).replace(/\s+/g, ' ').trim();
 const esc = s => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-const usd = cents => '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const usd = cents => '$' + ((cents || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const show = (id, on = true) => { $(id).hidden = !on; };
 
 function isUsableDate(v) {
@@ -877,7 +877,6 @@ async function openBatchesDialog() {
 
 const STEP_LABEL = { visit: 'Visited', browse: 'Browsed gifts', recipients: 'Added recipients', contact: 'Gave email',
   priced: 'Got a price', submitted: 'Submitted', paid: 'Paid' };
-const usd = c => '$' + ((c || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const when = iso => iso ? new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 let usageData = null;
 
